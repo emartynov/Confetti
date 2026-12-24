@@ -209,20 +209,7 @@ class DataStoreDataSource(private val conf: String, private val uid: String? = n
     }
 
     override fun speakers(first: Int, after: String?): SpeakerConnection {
-        val drop = if (after == null) {
-            0
-        } else {
-            _speakers.indexOfFirst { it.id == after }
-                .also {
-                    if (it == -1) {
-                        return SpeakerConnection(emptyList(), PageInfo(null))
-                    }
-                } + 1
-        }
-        return SpeakerConnection(
-            nodes = _speakers.drop(drop).take(first),
-            pageInfo = PageInfo(endCursor = _speakers.getOrNull(drop + first)?.id)
-        )
+        return _speakers.page(first, after)
     }
 
     override fun speakers(

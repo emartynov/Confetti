@@ -22,3 +22,14 @@ interface DataSource {
   fun speaker(id: String): Speaker
   fun deleteUserData()
 }
+
+/** The [first] speakers following the one [after] names. The cursor is the page's last speaker, or null when nobody follows. */
+internal fun List<Speaker>.page(first: Int, after: String?): SpeakerConnection {
+  val start = if (after == null) 0 else indexOfFirst { it.id == after } + 1
+  // The speaker is gone since the previous page.
+  if (after != null && start == 0) return SpeakerConnection(emptyList(), PageInfo(null))
+
+  val nodes = drop(start).take(first)
+  val hasMore = start + nodes.size < size
+  return SpeakerConnection(nodes, PageInfo(endCursor = if (hasMore) nodes.lastOrNull()?.id else null))
+}
