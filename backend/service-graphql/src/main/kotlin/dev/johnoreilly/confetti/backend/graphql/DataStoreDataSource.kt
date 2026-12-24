@@ -208,9 +208,7 @@ class DataStoreDataSource(private val conf: String, private val uid: String? = n
         )
     }
 
-    override fun speakers(first: Int, after: String?): SpeakerConnection {
-        return _speakers.page(first, after)
-    }
+    override fun speakers(first: Int, after: String?): SpeakerConnection = _speakers.page(first, after)
 
     override fun speakers(
         ids: List<String>,

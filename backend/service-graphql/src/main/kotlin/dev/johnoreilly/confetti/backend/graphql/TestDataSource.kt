@@ -98,9 +98,7 @@ class TestDataSource : DataSource {
         return speakers.filter { it.id in ids }
     }
 
-    override fun speakers(first: Int, after: String?): SpeakerConnection {
-        return speakers.page(first, after)
-    }
+    override fun speakers(first: Int, after: String?): SpeakerConnection = speakers.page(first, after)
 
     override fun venues(): List<Venue> {
         return listOf(

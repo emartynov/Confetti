@@ -1,6 +1,3 @@
-# The app asks for the first page; AllPagesInterceptor gets the rest, so a response has all of them.
-# The order is the backend's default. It is spelled out because it is part of the cache key: lists
-# saved by versions that stopped at the first page aren't taken for whole ones.
 query GetConferenceData($first: Int! = 1000) {
     sessions(first: $first, orderBy: {field: STARTS_AT, direction: ASCENDING}) {
         nodes {

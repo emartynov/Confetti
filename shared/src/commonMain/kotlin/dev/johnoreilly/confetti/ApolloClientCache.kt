@@ -125,7 +125,6 @@ class ApolloClientCache : KoinComponent {
             .maxStale(Duration.INFINITE)
             .autoPersistedQueries()
             .addInterceptor(tokenProviderInterceptor)
-            // Below the cache, which then only sees whole lists
             .addInterceptor(AllPagesInterceptor, ApolloInterceptor.InsertionPoint.BeforeAutoPersistedQueries)
             .build()
             .also {
