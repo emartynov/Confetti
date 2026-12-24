@@ -46,7 +46,7 @@ class TestDataSource : DataSource {
                 )
             )
         }
-    }
+    }.sortedWith(speakerOrder)
 
     private val start = LocalDateTime(2032, 1, 1, 12, 0, 0)
 

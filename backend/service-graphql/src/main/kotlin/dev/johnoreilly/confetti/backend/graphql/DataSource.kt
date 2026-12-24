@@ -1,5 +1,7 @@
 package dev.johnoreilly.confetti.backend.graphql
 
+import java.util.Base64
+
 interface DataSource {
   fun rooms(): List<Room>
   fun sessions(
@@ -23,13 +25,36 @@ interface DataSource {
   fun deleteUserData()
 }
 
-/** The [first] speakers following the one [after] names. The cursor is the page's last speaker, or null when nobody follows. */
-internal fun List<Speaker>.page(first: Int, after: String?): SpeakerConnection {
-  val start = if (after == null) 0 else indexOfFirst { it.id == after } + 1
-  // The speaker is gone since the previous page.
-  if (after != null && start == 0) return SpeakerConnection(emptyList(), PageInfo(null))
+/** A speaker's place in the lists: by name, and by id among speakers of the same name. */
+private data class SpeakerPlace(val name: String, val id: String) : Comparable<SpeakerPlace> {
+  override fun compareTo(other: SpeakerPlace) = compareValuesBy(this, other, { it.name }, { it.id })
 
-  val nodes = drop(start).take(first)
-  val hasMore = start + nodes.size < size
-  return SpeakerConnection(nodes, PageInfo(endCursor = if (hasMore) nodes.lastOrNull()?.id else null))
+  fun toCursor(): String = Base64.getUrlEncoder().withoutPadding().encodeToString("$id\n$name".toByteArray())
+
+  companion object {
+    fun fromCursor(cursor: String): SpeakerPlace {
+      val parts = String(Base64.getUrlDecoder().decode(cursor)).split("\n", limit = 2)
+      require(parts.size == 2) { "Not a speakers cursor: $cursor" }
+      return SpeakerPlace(name = parts[1], id = parts[0])
+    }
+  }
+}
+
+private val Speaker.place get() = SpeakerPlace(name, id)
+
+/** The order speakers are listed in. */
+internal val speakerOrder: Comparator<Speaker> = compareBy { it.place }
+
+/**
+ * The [first] speakers after the cursor [after], of a list in [speakerOrder].
+ *
+ * The cursor is the place of the page's last speaker, or null when nobody follows. It still leads to
+ * the next page when that speaker is gone by then.
+ */
+internal fun List<Speaker>.page(first: Int, after: String?): SpeakerConnection {
+  val previous = after?.let(SpeakerPlace::fromCursor)
+  val following = if (previous == null) this else filter { it.place > previous }
+  val nodes = following.take(first)
+  val hasMore = following.size > nodes.size
+  return SpeakerConnection(nodes, PageInfo(endCursor = if (hasMore) nodes.lastOrNull()?.place?.toCursor() else null))
 }

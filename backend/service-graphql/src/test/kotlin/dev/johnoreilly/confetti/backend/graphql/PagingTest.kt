@@ -2,6 +2,7 @@ package dev.johnoreilly.confetti.backend.graphql
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class PagingTest {
@@ -20,6 +21,31 @@ class PagingTest {
 
     assertNull(source.speakers(first = count, after = null).pageInfo.endCursor)
     assertNull(source.speakers(first = count + 1, after = null).pageInfo.endCursor)
+  }
+
+  @Test
+  fun aSpeakerRemovedBetweenPagesDoesNotEndTheList() {
+    val speakers = source.speakers(first = 1000, after = null).nodes
+    val firstPage = speakers.page(first = 30, after = null)
+
+    val nextPage = (speakers - firstPage.nodes.last()).page(first = 1000, after = firstPage.pageInfo.endCursor)
+
+    assertEquals(speakers.drop(30).map { it.id }, nextPage.nodes.map { it.id })
+  }
+
+  @Test
+  fun speakersOfTheSameNameAreAllListed() {
+    val speakers = source.speakers(first = 9, after = null).nodes.map { it.copy(name = "Same Name") }.sortedWith(speakerOrder)
+
+    assertEquals(
+      speakers.map { it.id },
+      allPages { speakers.page(first = 2, after = it).let { page -> page.nodes.map { it.id } to page.pageInfo } },
+    )
+  }
+
+  @Test
+  fun aCursorTheBackendDidNotMakeIsAnError() {
+    assertThrows(IllegalArgumentException::class.java) { source.speakers(first = 30, after = "speaker29") }
   }
 
   @Test

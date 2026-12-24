@@ -61,7 +61,7 @@ class DataStoreDataSource(private val conf: String, private val uid: String? = n
     }
 
     private val _speakers by lazy {
-        datastore.readSpeakers(conf).map { it.toSpeaker() }.sortedBy { it.name }
+        datastore.readSpeakers(conf).map { it.toSpeaker() }.sortedWith(speakerOrder)
     }
 
     private val sessionCache = mutableMapOf<String, Session>()
