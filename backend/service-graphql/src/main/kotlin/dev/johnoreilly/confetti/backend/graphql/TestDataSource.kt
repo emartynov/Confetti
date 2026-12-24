@@ -10,9 +10,6 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.hours
 
-/** How many sessions the test conference has: what the apps ask for at once. */
-private const val SESSION_COUNT = 1000
-
 class TestDataSource : DataSource {
     private val rooms = listOf(
         Room(
@@ -46,7 +43,7 @@ class TestDataSource : DataSource {
                 )
             )
         }
-    }.sortedWith(speakerOrder)
+    }
 
     private val start = LocalDateTime(2032, 1, 1, 12, 0, 0)
 
@@ -57,7 +54,7 @@ class TestDataSource : DataSource {
         orderBy: SessionOrderBy?
     ): SessionConnection {
         val from: Int = after?.toIntOrNull() ?: 0
-        val to = minOf(from + first, SESSION_COUNT)
+        val to = from + first
 
         return SessionConnection(
             nodes = from.until(to).map {
@@ -85,7 +82,7 @@ class TestDataSource : DataSource {
                 )
             },
             pageInfo = PageInfo(
-                endCursor = to.toString().takeIf { to < SESSION_COUNT }
+                endCursor = to.toString()
             )
         )
     }
@@ -98,7 +95,22 @@ class TestDataSource : DataSource {
         return speakers.filter { it.id in ids }
     }
 
-    override fun speakers(first: Int, after: String?): SpeakerConnection = speakers.page(first, after)
+    override fun speakers(first: Int, after: String?): SpeakerConnection {
+        val drop = if (after == null) {
+            0
+        } else {
+            speakers.indexOfFirst { it.id == after }
+                .also {
+                    if (it == -1) {
+                        return SpeakerConnection(emptyList(), PageInfo(null))
+                    }
+                } + 1
+        }
+        return SpeakerConnection(
+            nodes = speakers.drop(drop).take(first),
+            pageInfo = PageInfo(endCursor = speakers.getOrNull(drop + first)?.id)
+        )
+    }
 
     override fun venues(): List<Venue> {
         return listOf(
