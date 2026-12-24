@@ -7,6 +7,8 @@ import com.apollographql.apollo.testing.MapTestNetworkTransport
 import com.apollographql.cache.normalized.FetchPolicy
 import com.benasher44.uuid.uuid4
 import dev.johnoreilly.confetti.builder.Data
+import dev.johnoreilly.confetti.builder.buildPageInfo
+import dev.johnoreilly.confetti.builder.buildSessionConnection
 import dev.johnoreilly.confetti.builder.resolver.DefaultFakeResolver
 import dev.johnoreilly.confetti.di.initKoin
 import kotlinx.coroutines.flow.first
@@ -32,7 +34,12 @@ private fun testModule() = module {
                                 else -> super.resolveLeaf(context)
                             }
                         }
-                    }) {}
+                    }) {
+                        // All of them in one page: a made up cursor would lead to another
+                        sessions = buildSessionConnection {
+                            pageInfo = buildPageInfo { endCursor = null }
+                        }
+                    }
                 ).build())
             })
     }
